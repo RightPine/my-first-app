@@ -149,6 +149,8 @@
   const vehiclesLayer = document.getElementById("vehicles-layer");
   const effectsLayer = document.getElementById("effects-layer");
   const startHint = document.getElementById("start-hint");
+  const vehicleCounter = document.getElementById("vehicle-counter");
+  const vehicleCounterNum = document.getElementById("vehicle-counter-num");
 
   const audio = new window.VehicleAudioEngine();
 
@@ -160,6 +162,49 @@
   let hasInteracted = false;
   let rafId = null;
   let lastFrameTime = 0;
+  let lastDisplayedCount = 0;
+
+  /**
+   * iPad / スマホ Safari（通常表示・ホーム画面全画面起動）の実表示高さを CSS 変数に同期
+   * 画面下の隙間や縦方向のはみ出しを防ぐ
+   */
+  function syncViewportSize() {
+    const vv = window.visualViewport;
+    const h = vv && vv.height ? Math.round(vv.height) : window.innerHeight;
+    if (h > 0) {
+      document.documentElement.style.setProperty("--app-height", h + "px");
+    }
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function getStageSize() {
+    return {
+      width: stage.clientWidth || window.innerWidth,
+      height: stage.clientHeight || window.innerHeight
+    };
+  }
+
+  /**
+   * 画面に表示されている乗り物の台数をリアルタイムに更新（「0だい」「1だい」…）
+   */
+  function updateVehicleCounter() {
+    if (!vehicleCounterNum) return;
+    const count = parkedVehicles.length + departingVehicles.length;
+    if (count === lastDisplayedCount) return;
+    lastDisplayedCount = count;
+    vehicleCounterNum.textContent = String(count);
+
+    if (vehicleCounter) {
+      vehicleCounter.classList.remove("is-bumped");
+      // リフローを挟んでアニメーションを再トリガー
+      void vehicleCounter.offsetWidth;
+      vehicleCounter.classList.add("is-bumped");
+    }
+  }
+
+  syncViewportSize();
 
   // 全画像をプリロードして初回タップから遅延なく表示できるようにする
   VEHICLES.forEach((v) => {
@@ -171,7 +216,8 @@
    * 画面サイズに応じた「少し小さめ」の基本幅を算出（iPadで15台並んでも見やすいサイズ）
    */
   function getBaseVehicleWidth() {
-    const shortSide = Math.min(window.innerWidth, window.innerHeight);
+    const size = getStageSize();
+    const shortSide = Math.min(size.width, size.height);
     return Math.max(92, Math.min(144, shortSide * 0.172));
   }
 
@@ -312,10 +358,11 @@
     const height = width / def.aspect;
 
     // 画面の端ギリギリでも2回目タップが押しやすいよう少し内側に収める
-    const padX = Math.min(width * 0.42, window.innerWidth * 0.15);
-    const padY = Math.min(height * 0.48, window.innerHeight * 0.15);
-    const x = Math.max(padX, Math.min(window.innerWidth - padX, tapX));
-    const y = Math.max(padY, Math.min(window.innerHeight - padY, tapY));
+    const size = getStageSize();
+    const padX = Math.min(width * 0.42, size.width * 0.15);
+    const padY = Math.min(height * 0.48, size.height * 0.15);
+    const x = Math.max(padX, Math.min(size.width - padX, tapX));
+    const y = Math.max(padY, Math.min(size.height - padY, tapY));
 
     const el = document.createElement("div");
     el.className = "vehicle is-spawning" + (def.airborne ? " is-airborne" : "");
@@ -371,6 +418,8 @@
       const oldest = parkedVehicles[0];
       departVehicle(oldest, true);
     }
+
+    updateVehicleCounter();
   }
 
   /**
@@ -440,8 +489,10 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const size = getStageSize();
+    const vw = size.width;
+    const vh = size.height;
+    let removedAny = false;
 
     for (let i = departingVehicles.length - 1; i >= 0; i--) {
       const v = departingVehicles[i];
@@ -486,7 +537,12 @@
       ) {
         v.el.remove();
         departingVehicles.splice(i, 1);
+        removedAny = true;
       }
+    }
+
+    if (removedAny) {
+      updateVehicleCounter();
     }
 
     if (departingVehicles.length > 0) {
@@ -577,10 +633,12 @@
     });
   });
 
-  // 画面回転（縦↔横）時に乗り物が画面外に取り残されないよう座標をクランプ
-  window.addEventListener("resize", function () {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+  // 画面回転（縦↔横）・アドレスバー変化時に表示高さと乗り物座標を同期
+  function handleViewportChange() {
+    syncViewportSize();
+    const size = getStageSize();
+    const vw = size.width;
+    const vh = size.height;
     for (let i = 0; i < parkedVehicles.length; i++) {
       const v = parkedVehicles[i];
       const padX = Math.min(v.width * 0.42, vw * 0.15);
@@ -589,5 +647,17 @@
       v.y = Math.max(padY, Math.min(vh - padY, v.y));
       v.el.style.transform = `translate3d(${(v.x - v.width / 2).toFixed(1)}px, ${(v.y - v.height / 2).toFixed(1)}px, 0)`;
     }
+  }
+
+  window.addEventListener("resize", handleViewportChange);
+  window.addEventListener("orientationchange", function () {
+    handleViewportChange();
+    window.setTimeout(handleViewportChange, 150);
   });
+  window.addEventListener("pageshow", handleViewportChange);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleViewportChange);
+    window.visualViewport.addEventListener("scroll", syncViewportSize);
+  }
 })();
