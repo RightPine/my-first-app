@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="画面をタップすると手書き絵本風ののりものがぽんと出て、もう一度タップすると元気に走り去る幼児向けインタラクティブWebアプリです。">
+
+  <!-- iPad / iOS Safari ホーム画面全画面起動（PWA）設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="のりものぽん">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#b7dcf0">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+
+  <title>のりものぽん！</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="stage" class="stage" aria-label="のりものあそび画面">
+    <h1 class="sr-only">のりものぽん！</h1>
+
+    <!-- 絵本風のどかな背景レイヤー -->
+    <div id="background-layer" class="background-layer" aria-hidden="true"></div>
+
+    <!-- タップ波紋・キラキラ・排気ガスエフェクト層 -->
+    <div id="effects-layer" class="effects-layer" aria-hidden="true"></div>
+
+    <!-- 乗り物レイヤー -->
+    <div id="vehicles-layer" class="vehicles-layer"></div>
+
+    <!-- 初回タップ前だけ表示されるやさしいガイド（1回タップすると消えます） -->
+    <div id="start-hint" class="start-hint" aria-hidden="true">
+      <div class="start-hint-bubble">
+        <span class="start-hint-dot"></span>
+        <span>がめんを タップしてね！</span>
+      </div>
+    </div>
+  </main>
+
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

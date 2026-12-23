@@ -1,0 +1,25 @@
+{
+  "name": "のりものぽん！",
+  "short_name": "のりものぽん",
+  "description": "タップするとのりものがぽんと出て、もういちどタップすると走り去る幼児向け絵本アプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#d8eef8",
+  "theme_color": "#b7dcf0",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
