@@ -145,12 +145,43 @@
 
   const TOTAL_WEIGHT = VEHICLES.reduce((sum, v) => sum + v.weight, 0);
 
+  /**
+   * 切り替え可能な背景（全3種類）
+   */
+  const BG_STORAGE_KEY = "norimono_pon_background_id";
+  const BACKGROUNDS = {
+    field: {
+      id: "field",
+      label: "はらっぱ",
+      src: "./assets/background.png",
+      baseColor: "#88c999"
+    },
+    aeon: {
+      id: "aeon",
+      label: "イオンモール",
+      src: "./assets/bg_aeon.png",
+      baseColor: "#cfcdc7"
+    },
+    lalaport: {
+      id: "lalaport",
+      label: "ららぽーと",
+      src: "./assets/bg_lalaport.png",
+      baseColor: "#dfd3bd"
+    }
+  };
+
   const stage = document.getElementById("stage");
+  const bgLayerA = document.getElementById("background-layer-a");
+  const bgLayerB = document.getElementById("background-layer-b");
   const vehiclesLayer = document.getElementById("vehicles-layer");
   const effectsLayer = document.getElementById("effects-layer");
   const startHint = document.getElementById("start-hint");
   const vehicleCounter = document.getElementById("vehicle-counter");
   const vehicleCounterNum = document.getElementById("vehicle-counter-num");
+  const bgSwitcher = document.getElementById("bg-switcher");
+  const bgToggleBtn = document.getElementById("bg-toggle-btn");
+  const bgMenu = document.getElementById("bg-menu");
+  const bgOptionButtons = bgMenu ? Array.prototype.slice.call(bgMenu.querySelectorAll(".bg-option")) : [];
 
   const audio = new window.VehicleAudioEngine();
 
@@ -163,17 +194,14 @@
   let rafId = null;
   let lastFrameTime = 0;
   let lastDisplayedCount = 0;
+  let activeBgLayerIndex = 0; // 0 = bgLayerA, 1 = bgLayerB
+  let currentBgId = "field";
+  let isBgMenuOpen = false;
 
   /**
-   * iPad / スマホ Safari（通常表示・ホーム画面全画面起動）の実表示高さを CSS 変数に同期
-   * 画面下の隙間や縦方向のはみ出しを防ぐ
+   * iPad mini 含む iOS/iPadOS Safari でスクロール位置のズレをゼロに保つ
    */
   function syncViewportSize() {
-    const vv = window.visualViewport;
-    const h = vv && vv.height ? Math.round(vv.height) : window.innerHeight;
-    if (h > 0) {
-      document.documentElement.style.setProperty("--app-height", h + "px");
-    }
     if (window.scrollX !== 0 || window.scrollY !== 0) {
       window.scrollTo(0, 0);
     }
@@ -184,6 +212,79 @@
       width: stage.clientWidth || window.innerWidth,
       height: stage.clientHeight || window.innerHeight
     };
+  }
+
+  /**
+   * localStorage から保存済みの背景 ID を読み込む
+   */
+  function loadSavedBackgroundId() {
+    try {
+      const saved = window.localStorage.getItem(BG_STORAGE_KEY);
+      if (saved && BACKGROUNDS[saved]) {
+        return saved;
+      }
+    } catch (e) {
+      // プライベートブラウズ等で localStorage が使えない場合はデフォルトを使用
+    }
+    return "field";
+  }
+
+  /**
+   * 背景を適用（2層クロスフェードでスムーズに切り替え）
+   */
+  function applyBackground(bgId, options) {
+    const bg = BACKGROUNDS[bgId] || BACKGROUNDS.field;
+    const opts = options || {};
+    const save = opts.save !== false;
+    const instant = Boolean(opts.instant);
+
+    currentBgId = bg.id;
+
+    // 背景に馴染むベース色も同期
+    document.documentElement.style.backgroundColor = bg.baseColor;
+    document.body.style.backgroundColor = bg.baseColor;
+
+    // 選択中メニュー状態の更新
+    bgOptionButtons.forEach((btn) => {
+      const selected = btn.dataset.bgId === bg.id;
+      btn.classList.toggle("is-selected", selected);
+      btn.setAttribute("aria-checked", selected ? "true" : "false");
+    });
+
+    if (bgLayerA && bgLayerB) {
+      if (instant) {
+        bgLayerA.style.backgroundImage = `url("${bg.src}")`;
+        bgLayerA.classList.add("is-active");
+        bgLayerB.classList.remove("is-active");
+        activeBgLayerIndex = 0;
+      } else {
+        const nextLayer = activeBgLayerIndex === 0 ? bgLayerB : bgLayerA;
+        const prevLayer = activeBgLayerIndex === 0 ? bgLayerA : bgLayerB;
+        nextLayer.style.backgroundImage = `url("${bg.src}")`;
+        nextLayer.classList.add("is-active");
+        prevLayer.classList.remove("is-active");
+        activeBgLayerIndex = activeBgLayerIndex === 0 ? 1 : 0;
+      }
+    }
+
+    if (save) {
+      try {
+        window.localStorage.setItem(BG_STORAGE_KEY, bg.id);
+      } catch (e) {
+        // 無視
+      }
+    }
+  }
+
+  function setBgMenuOpen(open) {
+    isBgMenuOpen = Boolean(open);
+    if (bgMenu) {
+      bgMenu.classList.toggle("is-open", isBgMenuOpen);
+      bgMenu.setAttribute("aria-hidden", isBgMenuOpen ? "false" : "true");
+    }
+    if (bgToggleBtn) {
+      bgToggleBtn.setAttribute("aria-expanded", isBgMenuOpen ? "true" : "false");
+    }
   }
 
   /**
@@ -205,11 +306,16 @@
   }
 
   syncViewportSize();
+  applyBackground(loadSavedBackgroundId(), { save: false, instant: true });
 
-  // 全画像をプリロードして初回タップから遅延なく表示できるようにする
+  // 全乗り物＆全背景画像をプリロードして切り替え・出現時の遅延を防ぐ
   VEHICLES.forEach((v) => {
     const img = new Image();
     img.src = v.src;
+  });
+  Object.keys(BACKGROUNDS).forEach((key) => {
+    const img = new Image();
+    img.src = BACKGROUNDS[key].src;
   });
 
   /**
@@ -580,6 +686,38 @@
   }
 
   // =========================================================================
+  // 右上「ばしょ」背景切り替え UI のイベント（乗り物タップへ伝播させない）
+  // =========================================================================
+
+  if (bgSwitcher) {
+    ["touchstart", "pointerdown", "mousedown", "click"].forEach(function (evt) {
+      bgSwitcher.addEventListener(evt, function (e) {
+        e.stopPropagation();
+      });
+    });
+  }
+
+  if (bgToggleBtn) {
+    bgToggleBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      audio.unlock();
+      setBgMenuOpen(!isBgMenuOpen);
+    });
+  }
+
+  bgOptionButtons.forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      audio.unlock();
+      const bgId = btn.dataset.bgId;
+      if (bgId && bgId !== currentBgId) {
+        applyBackground(bgId, { save: true, instant: false });
+      }
+      setBgMenuOpen(false);
+    });
+  });
+
+  // =========================================================================
   // マルチタッチ & iPad Safari 誤操作完全ブロック
   // =========================================================================
 
@@ -589,8 +727,16 @@
   stage.addEventListener(
     "touchstart",
     function (e) {
+      if (e.target && e.target.closest && e.target.closest("#bg-switcher")) return;
       e.preventDefault();
       lastTouchTimestamp = Date.now();
+
+      // 背景メニューが開いているときはメニューを閉じるだけにして誤出現を防ぐ
+      if (isBgMenuOpen) {
+        setBgMenuOpen(false);
+        return;
+      }
+
       const touches = e.changedTouches;
       for (let i = 0; i < touches.length; i++) {
         handleTapPoint(touches[i].clientX, touches[i].clientY);
@@ -601,10 +747,17 @@
 
   // デスクトップマウスや非タッチポインタ対応（タッチ直後の合成イベントは除外）
   stage.addEventListener("pointerdown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#bg-switcher")) return;
     if (e.pointerType === "touch") return;
     if (Date.now() - lastTouchTimestamp < 500) return;
     if (e.button !== 0 && e.pointerType === "mouse") return;
     e.preventDefault();
+
+    if (isBgMenuOpen) {
+      setBgMenuOpen(false);
+      return;
+    }
+
     handleTapPoint(e.clientX, e.clientY);
   });
 
