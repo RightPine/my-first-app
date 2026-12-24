@@ -14,18 +14,14 @@
 
 html,
 body {
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  height: var(--app-height, 100dvh);
   margin: 0;
   padding: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  position: fixed;
-  inset: 0;
   overscroll-behavior: none;
   touch-action: none;
-  background-color: #b7dcf0;
+  background-color: #88c999;
   font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", sans-serif;
 }
 
@@ -41,31 +37,37 @@ body {
   border: 0;
 }
 
-/* メインステージ（iPad / スマホ Safari & 全画面 PWA で隙間・はみ出しゼロに固定） */
+/* メインステージ（iPad mini 含む全画面・ホームバー領域まで隙間なく固定） */
 .stage {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  height: 100dvh;
-  height: var(--app-height, 100dvh);
   overflow: hidden;
   touch-action: none;
   cursor: pointer;
 }
 
-/* のどかな絵本風背景（端から端まで隙間なくカバー） */
+/* 絵本風背景の専用レイヤー（100lvh + 下部セーフエリア分まで拡張して隙間を完全防止） */
 .background-layer {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  width: 100vw;
+  height: 100lvh;
+  min-height: 100%;
   background-image: url("./assets/background.png");
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
   pointer-events: none;
   transform: translateZ(0);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.background-layer.is-active {
+  opacity: 1;
 }
 
 /* エフェクト＆乗り物レイヤー */
@@ -355,4 +357,156 @@ body {
     transform: scale(1);
   }
 }
+
+/* ==========================================================================
+   右上の背景切り替えUI（セーフエリア内側・絵本風ボタン＆選択メニュー）
+   ========================================================================== */
+
+.bg-switcher {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  touch-action: manipulation;
+}
+
+.bg-toggle-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.88);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  border: 2.5px solid rgba(118, 92, 68, 0.36);
+  box-shadow: 0 5px 16px rgba(82, 72, 52, 0.16);
+  color: #5a4636;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.bg-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.bg-toggle-btn[aria-expanded="true"] {
+  background: rgba(255, 253, 246, 0.96);
+  border-color: rgba(217, 107, 67, 0.65);
+}
+
+.bg-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 176px;
+  padding: 8px;
+  border-radius: 20px;
+  background: rgba(255, 253, 246, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 2.5px solid rgba(118, 92, 68, 0.36);
+  box-shadow: 0 10px 28px rgba(72, 60, 42, 0.22);
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.94);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1.25, 0.36, 1), visibility 180ms ease;
+}
+
+.bg-menu.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.bg-option {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #5a4636;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.bg-option:active {
+  transform: scale(0.97);
+}
+
+.bg-option.is-selected {
+  background: rgba(242, 155, 110, 0.18);
+  border-color: rgba(217, 107, 67, 0.45);
+}
+
+.bg-option-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.8px solid rgba(90, 70, 54, 0.4);
+}
+
+.swatch-field {
+  background: linear-gradient(135deg, #9dd48f 0%, #6eb87a 100%);
+}
+
+.swatch-aeon {
+  background: linear-gradient(135deg, #d86d9b 0%, #b34276 100%);
+}
+
+.swatch-lalaport {
+  background: linear-gradient(135deg, #f39a55 0%, #5ea9dc 100%);
+}
+
+.bg-option-name {
+  flex: 1;
+}
+
+.bg-option-check {
+  font-size: 16px;
+  font-weight: 800;
+  color: #d96b43;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.bg-option.is-selected .bg-option-check {
+  opacity: 1;
+}
+
 

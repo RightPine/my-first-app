@@ -24,8 +24,9 @@
   <main id="stage" class="stage" aria-label="のりものあそび画面">
     <h1 class="sr-only">のりものぽん！</h1>
 
-    <!-- 絵本風のどかな背景レイヤー -->
-    <div id="background-layer" class="background-layer" aria-hidden="true"></div>
+    <!-- 絵本風のどかな背景レイヤー（クロスフェード用に2層配置） -->
+    <div id="background-layer-a" class="background-layer is-active" aria-hidden="true"></div>
+    <div id="background-layer-b" class="background-layer" aria-hidden="true"></div>
 
     <!-- タップ波紋・キラキラ・排気ガスエフェクト層 -->
     <div id="effects-layer" class="effects-layer" aria-hidden="true"></div>
@@ -57,6 +58,45 @@
       <span class="vehicle-counter-unit">だい</span>
     </div>
   </main>
+
+  <!-- 右上の背景切り替えUI（セーフエリア内側・乗り物タップとイベント分離） -->
+  <nav id="bg-switcher" class="bg-switcher" aria-label="はいけいの きりかえ">
+    <button
+      id="bg-toggle-btn"
+      class="bg-toggle-btn"
+      type="button"
+      aria-haspopup="true"
+      aria-expanded="false"
+      aria-controls="bg-menu"
+    >
+      <span class="bg-toggle-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3.5 6.3L8.8 4.2L15.2 6.8L20.5 4.7V17.7L15.2 19.8L8.8 17.2L3.5 19.3V6.3Z" fill="#dff0d8" stroke="#6b523e" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M8.8 4.2V17.2M15.2 6.8V19.8" stroke="#6b523e" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="12" cy="11.2" r="2.1" fill="#f08a62"/>
+        </svg>
+      </span>
+      <span class="bg-toggle-label">ばしょ</span>
+    </button>
+
+    <div id="bg-menu" class="bg-menu" role="menu" aria-hidden="true">
+      <button type="button" class="bg-option is-selected" role="menuitemradio" aria-checked="true" data-bg-id="field">
+        <span class="bg-option-swatch swatch-field" aria-hidden="true"></span>
+        <span class="bg-option-name">はらっぱ</span>
+        <span class="bg-option-check" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="bg-option" role="menuitemradio" aria-checked="false" data-bg-id="aeon">
+        <span class="bg-option-swatch swatch-aeon" aria-hidden="true"></span>
+        <span class="bg-option-name">イオンモール</span>
+        <span class="bg-option-check" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="bg-option" role="menuitemradio" aria-checked="false" data-bg-id="lalaport">
+        <span class="bg-option-swatch swatch-lalaport" aria-hidden="true"></span>
+        <span class="bg-option-name">ららぽーと</span>
+        <span class="bg-option-check" aria-hidden="true">✓</span>
+      </button>
+    </div>
+  </nav>
 
   <script src="./audio.js"></script>
   <script src="./app.js"></script>
